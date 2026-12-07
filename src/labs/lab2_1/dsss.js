@@ -1,5 +1,4 @@
-// DSSS: расширение, канал (шум + узкополосная помеха + битые чипы), корреляционный прием
-import { CODES, shiftCode, rng, gaussian } from './codes.js';
+import { resolveCode, shiftCode, rng, gaussian } from './codes.js';
 
 export function bitToSymbol(bit) { return bit === 1 ? 1 : -1; }
 
@@ -17,39 +16,33 @@ export function spreadBits(bits, code) {
   return chips;
 }
 
-/**
- * Полная модель тракта. Возвращает все, что нужно стенду и отчету.
- * params: { bits, codeId, rb (Мбит/с), noise (%), jamOn, jamAmp, jamFreq (МГц),
- *           chipErrors (шт/бит), rxShift (чипов), seed }
- */
 export function simulateDsss(params) {
-  const codeDef = CODES[params.codeId] || CODES.barker11;
+  const codeDef = resolveCode(params.codeId, params.customStr);
   const code = codeDef.chips;
   const N = code.length;
   const bits = params.bits;
-  const rc = N * params.rb;                 // Мчип/с
-  const gp = 10 * Math.log10(N);            // дБ
-  const bandwidth = 2 * rc;                 // МГц, главный лепесток
+  const rc = N * params.rb;
+  const gp = 10 * Math.log10(N);
+  const bandwidth = 2 * rc;
 
   const tx = spreadBits(bits, code);
   const rand = rng(params.seed || 42);
   const sigma = (params.noise / 100) * 1.0;
 
   const rx = [];
-  const flipped = [];                       // индексы битых чипов (для подсветки)
+  const flipped = [];
   const total = tx.length;
 
   for (let i = 0; i < total; i++) {
     let v = tx[i];
     if (sigma > 0) v += gaussian(rand) * sigma;
     if (params.jamOn && params.jamAmp > 0) {
-      const tUs = i / rc;                   // время в мкс
+      const tUs = i / rc;
       v += params.jamAmp * Math.cos(2 * Math.PI * params.jamFreq * tUs + 0.7);
     }
     rx.push(v);
   }
 
-  // Битые чипы: k случайных инверсий в каждом битовом блоке
   const k = Math.min(params.chipErrors || 0, N);
   for (let b = 0; b < bits.length; b++) {
     const idx = Array.from({ length: N }, (_, i) => i);
@@ -69,24 +62,27 @@ export function simulateDsss(params) {
     let z = 0;
     for (let i = 0; i < N; i++) z += rx[b * N + i] * local[i];
     const decoded = z > 0 ? 1 : 0;
-    return {
-      bit, decoded, z,
-      ok: decoded === bit,
-      weak: Math.abs(z) < 2
-    };
+    return { bit, decoded, z, ok: decoded === bit, weak: Math.abs(z) < 2 };
   });
-
   const errors = results.filter(r => !r.ok).length;
+
+  // Скользящая автокорреляция R(τ): пик в момент совпадения кода
+  const acorr = [];
+  for (let t = 0; t <= total - N; t++) {
+    let z = 0;
+    for (let i = 0; i < N; i++) z += rx[t + i] * local[i];
+    acorr.push(z);
+  }
+  let acorrPeak = 0, acorrPeakAt = 0;
+  acorr.forEach((v, i) => { if (Math.abs(v) > Math.abs(acorrPeak)) { acorrPeak = v; acorrPeakAt = i; } });
 
   return {
     codeDef, code, local, N, bits, tx, rx, flipped, results,
-    rc, gp, bandwidth,
-    ber: bits.length ? errors / bits.length : 0,
-    errors
+    rc, gp, bandwidth, acorr, acorrPeak, acorrPeakAt,
+    ber: bits.length ? errors / bits.length : 0, errors
   };
 }
 
-// Аналитические огибающие спектра (учебная модель, sinc^2)
 export function sinc2(x) {
   if (Math.abs(x) < 1e-9) return 1;
   const p = Math.PI * x;
