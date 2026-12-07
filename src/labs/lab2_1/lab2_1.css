@@ -241,3 +241,31 @@
   body.lab2-printing #pane-report { display: block !important; }
   body.lab2-printing .report-preview-sheet { box-shadow: none !important; border: none !important; }
 }
+/* === v2: BPSK / acorr / modal / chip grid / custom / u2 === */
+.l2-custom-hidden { display: none; }
+.l2-head-purple { color: #a855f7; }
+.l2-canvas-acorr { height: 150px; }
+.l2-expand-hint { float: right; font-size: 0.62rem; color: var(--text-muted, #64748b); letter-spacing: 0.05em; }
+.l2-clickable { cursor: zoom-in; }
+.l2-clickable:hover { outline: 1px solid rgba(0, 240, 255, 0.35); outline-offset: 2px; }
+
+.l2-modal-backdrop {
+  position: fixed; inset: 0; z-index: 999;
+  background: rgba(2, 6, 16, 0.86); backdrop-filter: blur(6px);
+  display: flex; align-items: center; justify-content: center; padding: 2vh 2vw;
+}
+.l2-modal-dialog {
+  width: min(1400px, 96vw); max-height: 94vh; display: flex; flex-direction: column;
+  background: var(--bg-card, rgba(10, 15, 28, 0.95));
+  border: 1px solid rgba(0, 240, 255, 0.3); border-radius: 16px;
+  box-shadow: 0 0 60px rgba(0, 240, 255, 0.15); overflow: hidden;
+}
+.l2-modal-head {
+  display: flex; align-items: center; gap: 0.8rem; padding: 0.8rem 1rem;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.15); flex-wrap: wrap;
+}
+.l2-modal-title { font: 800 0.9rem var(--font-mono, monospace); color: var(--accent-cyan, #00f0ff); flex: 1; min-width: 200px; }
+.l2-modal-zoom { display: flex; gap: 0.3rem; }
+.l2-mz.active { border-color: #00f0ff; color: #fff; box-shadow: 0 0 10px rgba(0, 240, 255, 0.3); }
+.l2-modal-scroll { overflow: auto; padding: 1rem; flex: 1; }
+.l2-modal-scroll canvas { display: block; border-radius: 8px; }
